@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NCU Food Picker</title>
+<style>
+
+:root{--bg:#fbfbfd;--band:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.1);--o:#f77f00;--soft:#fff0e0;--ph2:#ffcf9e;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--band:#111;--card:#1c1c1e;--text:#f5f5f7;--sub:#a1a1a6;--line:rgba(255,255,255,.15);--soft:#3a2616;--ph2:#6b3a12;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+body.busy{overflow:hidden}
+.ct{max-width:1040px;margin:0 auto;padding:0 20px}
+.btn{background:var(--o);color:#fff;border:0;border-radius:980px;padding:12px 22px;font-size:17px;cursor:pointer;text-decoration:none;display:inline-block;font-family:inherit}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.big{padding:14px 30px;font-size:19px}
+.btn.sm{padding:6px 14px;font-size:13px}
+.nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 72%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+.nb{display:flex;align-items:center;justify-content:space-between;height:48px}
+.logo{font-weight:600;font-size:17px;display:flex;align-items:center;gap:8px}
+.logo span{background:var(--o);border-radius:8px;width:26px;height:26px;display:grid;place-items:center;font-size:14px}
+#menu{display:none;position:absolute;top:48px;left:0;right:0;background:var(--bg);flex-direction:column;gap:4px;padding:12px 20px 18px;border-bottom:1px solid var(--line)}
+#menu.open{display:flex}
+#menu a{color:var(--text);text-decoration:none;font-size:15px;padding:8px 0;opacity:.85}
+#menu a.on{color:var(--o);opacity:1;font-weight:600}
+#burger{background:none;border:0;font-size:22px;color:var(--text);cursor:pointer}
+@media(min-width:768px){#menu{display:flex;position:static;flex-direction:row;align-items:center;background:none;border:0;padding:0;gap:28px}#menu a{font-size:13px;padding:0}#burger{display:none}}
+/* Hero */
+.hero{text-align:center;padding:48px 20px 8px}
+.kick{margin:0 0 6px;color:var(--o);font-size:clamp(18px,3vw,24px);font-weight:600}
+.hero h1{font-size:clamp(40px,9vw,84px);font-weight:700;letter-spacing:-.02em;line-height:1.08;margin:0}
+.g{background:linear-gradient(90deg,#ff9f0a,#f77f00 50%,#e8590c);-webkit-background-clip:text;background-clip:text;color:transparent}
+#sub{font-size:clamp(17px,2.6vw,24px);color:var(--sub);margin:14px 0 24px}
+.prod{margin:36px auto 0;max-width:760px;border-radius:32px;padding:28px 0 16px;background:radial-gradient(70% 70% at 50% 30%,#fff4e6,#ffe3c6 70%,#ffd5ad)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .prod{background:radial-gradient(70% 70% at 50% 30%,#4a2f19,#2b1c10 75%,#1c130b)}}
+#fitWrap{display:flex;justify-content:center}
+#fit{width:360px;height:400px;flex:none;transform-origin:top center}
+#zoom{width:360px;height:400px}
+#stage{position:relative;width:360px;height:400px;perspective:1100px}
+/* 滾筒（CSS 3D 八角柱） */
+#tilt{position:absolute;left:180px;top:165px;width:0;height:0;transform-style:preserve-3d;transform:rotateX(-8deg) rotateY(-50deg);z-index:2}
+#spin{transform-style:preserve-3d}
+.f{position:absolute;width:150px;height:92px;left:-75px;top:-46px;backface-visibility:hidden;
+  background:repeating-linear-gradient(90deg,#dcbc8c 0 14px,#cfa877 14px 16px);border-top:2px solid #a97b4a;border-bottom:2px solid #a97b4a}
+.cap{position:absolute;width:240px;height:240px;left:-120px;top:-120px;backface-visibility:hidden;
+  clip-path:polygon(96.2% 69.1%,69.1% 96.2%,30.9% 96.2%,3.8% 69.1%,3.8% 30.9%,30.9% 3.8%,69.1% 3.8%,96.2% 30.9%);
+  background:radial-gradient(circle,#f0d9b0 0,#e2c391 55%,#bf9660 100%);transform:rotateY(90deg) translateZ(75px)}
+.cap i{position:absolute;display:block}
+.p3{position:absolute}
+.hd{touch-action:none;cursor:grab}
+.ax{left:0;top:-8px;width:34px;height:16px;background:linear-gradient(#f4f4f4,#858585)}
+.arm{left:-8px;top:-8px;width:16px;height:96px;border-radius:8px;background:linear-gradient(90deg,#9a9a9a,#f4f4f4,#858585);transform:translateX(108px) rotateY(90deg)}
+.gr{left:0;top:-12px;width:46px;height:24px;background:linear-gradient(#f6e2b6,#b4864a)}
+.kn{left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3d6,#c99a55);transform:translate3d(152px,88px,0) rotateY(90deg)}
+.grip{left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;transform:translate3d(158px,88px,0) rotateY(90deg)}
+.grip.pulse{animation:pulse 1.3s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(253,126,20,.75)}100%{box-shadow:0 0 0 24px rgba(253,126,20,0)}}
+.hole{position:absolute;left:55px;top:26px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#000,#2b1a0c 75%);box-shadow:0 0 0 4px #a97b4a,inset 0 4px 8px #000}
+#axis{position:absolute;left:-2px;top:-2px;width:4px;height:4px;transform:translateX(155px);pointer-events:none}
+.fc{position:absolute}
+#gshadow{position:absolute;left:6px;top:336px;width:348px;height:60px;border-radius:50%;z-index:0;background:radial-gradient(closest-side,rgba(0,0,0,.3),transparent)}
+#hint{text-align:center;min-height:1.4em;margin-top:6px;font-size:15px;opacity:.9}
+#base{position:absolute;left:20px;top:300px;width:320px;height:56px;z-index:0;
+  clip-path:polygon(8% 0,92% 0,100% 100%,0 100%);background:linear-gradient(#ecd0a0,#c39a64)}
+#shadow{position:absolute;left:105px;top:312px;width:150px;height:22px;border-radius:50%;background:rgba(0,0,0,.25);z-index:0}
+#ball{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;opacity:0;display:grid;place-items:center;
+  font-size:16px;color:#fff;background:radial-gradient(circle at 35% 30%,#ff9a8a,#d62828 65%,#8f1010);box-shadow:inset -3px -4px 6px rgba(70,0,0,.5)}
+#bshadow{position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent)}
+/* 快速選擇列 */
+.bar{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;align-items:center;padding:28px 0 8px}
+.mealrow{display:flex;align-items:center;gap:12px}
+.seg{display:flex;background:rgba(120,120,128,.14);border-radius:10px;padding:2px}
+.seg button{border:0;background:none;color:var(--text);padding:7px 18px;border-radius:8px;font-size:15px;cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--o);color:#fff}
+.clock{font-size:14px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+select{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;font-family:inherit}
+#msg{text-align:center;color:#d62828;min-height:1.4em;margin:6px 0}
+.band{background:var(--band);margin-top:40px;padding:56px 0 24px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:64px}
+.tile{position:relative;background:var(--card);border-radius:28px;padding:32px 28px;min-height:230px;cursor:pointer;overflow:hidden;transition:transform .3s}
+.tile:hover{transform:scale(1.015)}
+.tile small{color:var(--o);font-weight:600;font-size:14px}
+.tile b{display:block;font-size:clamp(24px,3.4vw,32px);font-weight:700;letter-spacing:-.01em;margin:6px 0 8px}
+.tile span{color:var(--sub);font-size:17px}
+.tile i{position:absolute;right:22px;bottom:14px;font-size:72px;font-style:normal}
+h2{font-size:clamp(28px,4.5vw,40px);font-weight:700;letter-spacing:-.01em;margin:0 0 20px}
+.recent{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.r{background:var(--card);border-radius:24px;overflow:hidden}
+.r .ph{height:120px;display:grid;place-items:center;font-size:56px;background:linear-gradient(135deg,var(--soft),var(--ph2))}
+.r div.in{padding:16px 18px 18px}
+.r div.in b{font-size:19px}
+.r a{display:inline-block;margin-top:10px;color:var(--o);text-decoration:none;font-size:15px}
+footer{text-align:center;padding:32px 0 40px;color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-top:56px}
+/* 轉場與結果卡 */
+#overlay{position:fixed;inset:0;background:#d62828;opacity:0;pointer-events:none;z-index:10;clip-path:circle(0 at 50% 50%);transition:opacity .4s,background .5s}
+#overlay.show{opacity:1;clip-path:circle(150vmax at 50% 50%);transition:clip-path .5s cubic-bezier(.6,0,.9,.4),opacity .01s,background .5s}
+#overlay.fade{opacity:0;transition:opacity .4s}
+#overlay.light{background:var(--bg)}
+#card{position:fixed;left:50%;top:50%;width:min(340px,88vw);z-index:20;background:var(--card);border-radius:22px;padding:28px 24px;
+  text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);opacity:0;pointer-events:none;
+  transform:translate(-50%,-46%) scale(.9);transition:all .5s cubic-bezier(.2,1.2,.4,1)}
+#card.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+#card .em{font-size:64px}
+#card h2{margin:8px 0}
+.tag{display:inline-block;margin:4px;padding:4px 12px;border-radius:999px;background:var(--soft);font-size:14px}
+#card p{margin:12px 0 18px;opacity:.8}
+#card .btn{margin:4px}
+#card .btn.o{background:none;color:var(--o);border:2px solid var(--o)}
+[hidden]{display:none!important}
+#card{width:min(360px,90vw);max-height:86vh;overflow-y:auto}
+.tag.ok{background:#dff5e1;color:#1a7f37}.tag.off{background:#ececf0;color:#6e6e73}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.ok{background:#12351c;color:#6fdc8c}:root:not([data-theme="light"]) .tag.off{background:#2c2c2e;color:#a1a1a6}}
+.hrs{margin:0 0 12px;font-size:15px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.chip{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:14px}
+#card details{text-align:left;margin:6px 0;font-size:15px}
+#card summary{cursor:pointer;color:var(--o);padding:4px 0}
+#card ul{list-style:none;margin:6px 0 0;padding:0}
+#card li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+#card li small{margin-left:8px;color:var(--sub)}
+#card li.now{color:var(--o);font-weight:600}
+.acts{margin-top:14px}
+.lk{background:none;border:0;color:var(--o);font-size:15px;cursor:pointer;padding:0;margin-top:10px;display:block;font-family:inherit}
+#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none;align-items:flex-end;justify-content:center}
+#sheetBg.show{display:flex}
+#sheet{width:min(420px,100%);background:var(--card);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+#shTitle{text-align:center;font-weight:600;margin-bottom:4px;color:var(--sub);font-size:14px}
+.sb{display:block;text-align:center;padding:14px;border-radius:14px;background:var(--soft);color:var(--text);text-decoration:none;font-size:17px;margin-top:10px}
+#shCancel{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:none;color:var(--o);font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav"><div class="ct nb">
+    <div class="logo"><span>🍴</span>NCU Food Picker</div>
+    <nav id="menu"><a class="on" href="#">首頁</a><a href="#">抽籤</a><a href="#">收藏</a><a href="#">個人資訊</a><button class="btn sm">登出</button></nav>
+    <button id="burger" aria-label="選單">☰</button>
+  </div></header>
+
+  <section class="hero ct">
+    <p class="kick">NCU Food Picker</p>
+    <h1>今天吃什麼？<br><span class="g">轉一轉，就知道。</span></h1>
+    <p id="sub">讓我們幫你決定吃什麼</p>
+    <button class="btn big" id="go">開始抽籤</button>
+    <div class="prod">
+      <div id="fitWrap"><div id="fit"><div id="zoom"><div id="stage">
+        <div id="gshadow"></div>
+        <div id="tilt"><div id="bshadow"></div><div id="ball"></div><div id="spin">
+        <div class="cap"><i style="left:102px;top:102px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9a9a9a);border:3px solid #777"></i></div>
+        <div class="p3 hd ax" style="transform:translateX(75px)"></div>
+        <div class="p3 hd ax" style="transform:translateX(75px) rotateX(90deg)"></div>
+        <div class="p3 hd arm"></div>
+        <div class="p3 hd gr" style="transform:translate3d(108px,88px,0)"></div>
+        <div class="p3 hd gr" style="transform:translate3d(108px,88px,0) rotateX(90deg)"></div>
+        <div class="p3 hd kn"></div>
+        <div class="p3 hd grip pulse"></div>
+      </div><div id="axis"></div></div>
+      </div></div></div></div>
+      <div id="hint"></div>
+    </div>
+  </section>
+
+  <section class="ct">
+    <div class="bar">
+      <div class="mealrow"><div class="seg"><button>早餐</button><button>午餐</button><button>晚餐</button></div><span class="clock" id="clock"></span></div>
+      <select id="budget"><option value="999">預算：不限</option><option value="100">100 元以內</option><option value="150">150 元以內</option><option value="200">200 元以內</option></select>
+    <select id="type"><option>全部</option><option>拉麵</option><option>便當</option><option>日式</option><option>小吃</option><option>咖哩</option><option>早餐</option><option>其他</option></select>
+    </div>
+    <div id="msg"></div>
+  </section>
+
+  <section class="band"><div class="ct">
+    <div class="tiles">
+      <div class="tile" id="f1"><small>抽籤</small><b>隨機抽籤</b><span>一鍵推薦餐廳</span><i>🎲</i></div>
+      <div class="tile"><small>收藏</small><b>我的收藏</b><span>查看喜歡的餐廳</span><i>❤️</i></div>
+      <div class="tile"><small>統計</small><b>個人統計</b><span>飲食紀錄與圖表</span><i>📊</i></div>
+    </div>
+    <h2>最近抽到</h2>
+    <div class="recent" id="recent"></div>
+    <footer>NCU Food Picker © 2026</footer>
+  </div></section>
+</div>
+
+<div id="overlay"></div>
+<div id="card">
+  <div class="em" id="cEm"></div><h2 id="cName"></h2>
+  <div><span class="tag" id="cType"></span><span class="tag" id="cPrice"></span><span class="tag" id="cOpen"></span></div>
+  <p id="cNote"></p>
+  <div class="hrs" id="cToday"></div>
+  <div class="chips" id="cChips"></div>
+  <details id="cMenuBox"><summary>完整菜單</summary><ul id="cMenu"></ul></details>
+  <details><summary>一週營業時間</summary><ul id="cWeek"></ul></details>
+  <div class="acts"><button class="btn" id="cNav">📍 導航</button><a class="btn" id="cOrder">🛒 預先點餐</a><button class="btn o" id="again">再抽一次</button></div>
+</div>
+<div id="sheetBg"><div id="sheet"><div id="shTitle"></div><div id="shBtns"></div><button id="shCancel">取消</button></div></div>
+
+<script>
+// ===== 資料（之後換成後端 fetch 的結果）=====
+// DATA_START（由 build_data.py 自動產生，請勿手動修改）
+const spots = [
+{"name":"山頂丼人","emoji":"🍚","type":"日式","note":"宵夜街丼飯，炸雞腿飯附三樣配菜、湯可自取。","hours":["11:30-14:00,17:00-21:30","11:30-14:00,17:00-21:30","11:30-14:00,17:00-21:30","11:30-14:00,17:00-21:30","11:30-14:00,17:00-21:30","11:30-14:00,17:00-21:30","11:30-14:00,17:00-21:30"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E5%B1%B1%E9%A0%82%E4%B8%BC%E4%BA%BA%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E5%B1%B1%E9%A0%82%E4%B8%BC%E4%BA%BA%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"03-420-0945","order":"","menu":[["酥炸雞腿飯",90,1,"套餐"]],"min":90,"max":90},
+{"name":"無敵蛋餅","emoji":"🥚","type":"早餐","note":"原好兇蛋餅，宵夜街入口的深夜蛋餅，咔啦雞腿組合最受歡迎。","hours":["22:00-13:00","22:00-13:00","22:00-13:00","22:00-13:00","22:00-03:00","公休","22:00-13:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E7%84%A1%E6%95%B5%E8%9B%8B%E9%A4%85%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E7%84%A1%E6%95%B5%E8%9B%8B%E9%A4%85%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"0928-210-319","order":"","menu":[["咔啦雞腿組合（蛋餅）",70,1,"主餐"]],"min":70,"max":70},
+{"name":"咖哩老師","emoji":"🍛","type":"咖哩","note":"宵夜街咖哩、蛋包飯。","hours":["11:30-14:00,16:30-19:30","11:30-14:00,16:30-19:30","11:30-14:00,16:30-19:30","11:30-14:00,16:30-19:30","11:30-14:00,16:30-19:30","11:30-14:00,16:30-19:30","11:30-14:00,16:30-19:30"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E5%92%96%E5%93%A9%E8%80%81%E5%B8%AB%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E5%92%96%E5%93%A9%E8%80%81%E5%B8%AB%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[["咖哩蛋包飯",80,1,"主餐"],["日式炸可樂餅",25,0,"配料加點"]],"min":80,"max":80},
+{"name":"東東大水餃","emoji":"🥟","type":"小吃","note":"宵夜街水餃店。","hours":["11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E6%9D%B1%E6%9D%B1%E5%A4%A7%E6%B0%B4%E9%A4%83%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E6%9D%B1%E6%9D%B1%E5%A4%A7%E6%B0%B4%E9%A4%83%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"曼尼食坊","emoji":"🍽️","type":"其他","note":"宵夜街食坊。","hours":["11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E6%9B%BC%E5%B0%BC%E9%A3%9F%E5%9D%8A%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E6%9B%BC%E5%B0%BC%E9%A3%9F%E5%9D%8A%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"一品鍋","emoji":"🍲","type":"其他","note":"宵夜街小火鍋。","hours":["12:00-14:00,17:00-22:00","12:00-14:00,17:00-22:00","12:00-14:00,17:00-22:00","12:00-14:00,17:00-22:00","12:00-14:00,17:00-22:00","12:00-14:00,17:00-22:00","12:00-14:00,17:00-22:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E4%B8%80%E5%93%81%E9%8D%8B%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E4%B8%80%E5%93%81%E9%8D%8B%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"廣東腸粉","emoji":"🥡","type":"小吃","note":"宵夜街廣東腸粉。","hours":["11:30-13:30,17:00-20:00","11:30-13:30,17:00-20:00","11:30-13:30,17:00-20:00","11:30-13:30,17:00-20:00","11:30-13:30,17:00-20:00","公休","17:00-20:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E5%BB%A3%E6%9D%B1%E8%85%B8%E7%B2%89%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E5%BB%A3%E6%9D%B1%E8%85%B8%E7%B2%89%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"388飯麵食堂","emoji":"🍜","type":"其他","note":"宵夜街飯麵食堂。","hours":["11:00-14:00,16:30-20:00","11:00-14:00,16:30-20:00","11:00-14:00,16:30-20:00","11:00-14:00,16:30-20:00","11:00-14:00,16:30-20:00","11:00-14:00,16:30-20:00","11:00-14:00,16:30-20:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=388%E9%A3%AF%E9%BA%B5%E9%A3%9F%E5%A0%82%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=388%E9%A3%AF%E9%BA%B5%E9%A3%9F%E5%A0%82%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"田家牛肉麵","emoji":"🍜","type":"其他","note":"宵夜街牛肉麵。","hours":["11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","",""],"gmap":"https://www.google.com/maps/search/?api=1&query=%E7%94%B0%E5%AE%B6%E7%89%9B%E8%82%89%E9%BA%B5%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E7%94%B0%E5%AE%B6%E7%89%9B%E8%82%89%E9%BA%B5%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"惡魔爆漿炸彈","emoji":"🍩","type":"小吃","note":"宵夜街宵夜點心，營業到凌晨。","hours":["17:45-01:00","17:45-01:00","17:45-01:00","17:45-01:00","17:45-01:00","17:45-01:00",""],"gmap":"https://www.google.com/maps/search/?api=1&query=%E6%83%A1%E9%AD%94%E7%88%86%E6%BC%BF%E7%82%B8%E5%BD%88%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E6%83%A1%E9%AD%94%E7%88%86%E6%BC%BF%E7%82%B8%E5%BD%88%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"傻師傅湯包","emoji":"🥟","type":"小吃","note":"宵夜街湯包，營業到午夜。","hours":["11:00-00:00","11:00-00:00","11:00-00:00","11:00-00:00","11:00-00:00","11:00-00:00","11:00-00:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E5%82%BB%E5%B8%AB%E5%82%85%E6%B9%AF%E5%8C%85%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E5%82%BB%E5%B8%AB%E5%82%85%E6%B9%AF%E5%8C%85%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"香城燒臘小館","emoji":"🍗","type":"便當","note":"宵夜街燒臘。","hours":["11:00-13:30,17:30-19:30","11:00-13:30,17:30-19:30","11:00-13:30,17:30-19:30","11:00-13:30,17:30-19:30","11:00-13:30,17:30-19:30","11:00-13:30,17:30-19:30","公休"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E9%A6%99%E5%9F%8E%E7%87%92%E8%87%98%E5%B0%8F%E9%A4%A8%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E9%A6%99%E5%9F%8E%E7%87%92%E8%87%98%E5%B0%8F%E9%A4%A8%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"小紅牛平價牛排","emoji":"🥩","type":"其他","note":"宵夜街平價牛排。","hours":["11:30-14:00,16:30-21:30","11:30-14:00,16:30-21:30","11:30-14:00,16:30-21:30","11:30-14:00,16:30-21:30","11:30-14:00,16:30-21:30","11:30-14:00,16:30-21:30","11:30-14:00,16:30-21:30"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E5%B0%8F%E7%B4%85%E7%89%9B%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E5%B0%8F%E7%B4%85%E7%89%9B%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"EAT and FUN","emoji":"🥗","type":"其他","note":"宵夜街健身、養身餐。","hours":["11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","公休"],"gmap":"https://www.google.com/maps/search/?api=1&query=EAT%20and%20FUN%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=EAT%20and%20FUN%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"27°秀梅","emoji":"🍗","type":"其他","note":"後門新加坡海南雞飯、紫蘇梅雞，附兩道小菜與湯。","hours":["11:00-21:00","11:00-21:00","11:00-21:00","11:00-21:00","11:00-21:00","11:00-21:00","公休"],"gmap":"https://www.google.com/maps/search/?api=1&query=27%C2%B0%E7%A7%80%E6%A2%85%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=27%C2%B0%E7%A7%80%E6%A2%85%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"迷路義麵屋","emoji":"🍝","type":"其他","note":"後門義大利麵、燉飯。","hours":["11:30-14:30,17:00-20:00","11:30-14:30,17:00-20:00","11:30-14:30,17:00-20:00","11:30-14:30,17:00-20:00","11:30-14:30,17:00-20:00","11:30-14:30,17:00-20:00","公休"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E8%BF%B7%E8%B7%AF%E7%BE%A9%E9%BA%B5%E5%B1%8B%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E8%BF%B7%E8%B7%AF%E7%BE%A9%E9%BA%B5%E5%B1%8B%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"阿米玲食堂","emoji":"🍱","type":"日式","note":"後門日式豬排、炸物丼飯。","hours":["11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","11:00-14:00,17:00-20:00","公休","11:00-14:00,17:00-20:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E9%98%BF%E7%B1%B3%E7%8E%B2%E9%A3%9F%E5%A0%82%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E9%98%BF%E7%B1%B3%E7%8E%B2%E9%A3%9F%E5%A0%82%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"麥克小姐早午餐","emoji":"🍔","type":"早餐","note":"後門早午餐、美式漢堡。","hours":["公休","11:00-14:30,17:00-21:00","11:00-14:30,17:00-21:00","11:00-14:30,17:00-21:00","11:00-14:30,17:00-21:00","10:00-15:00,17:00-21:00","10:00-15:00,17:00-21:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E9%BA%A5%E5%85%8B%E5%B0%8F%E5%A7%90%E6%97%A9%E5%8D%88%E9%A4%90%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E9%BA%A5%E5%85%8B%E5%B0%8F%E5%A7%90%E6%97%A9%E5%8D%88%E9%A4%90%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"達啵廚房","emoji":"🍝","type":"其他","note":"後門輕食、異國料理。","hours":["11:00-15:00,17:00-20:00","11:00-15:00,17:00-20:00","11:00-15:00,17:00-20:00","11:00-15:00,17:00-20:00","11:00-15:00,17:00-20:00","11:00-15:00,17:00-20:00","11:00-15:00,17:00-20:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E9%81%94%E5%95%B5%E5%BB%9A%E6%88%BF%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E9%81%94%E5%95%B5%E5%BB%9A%E6%88%BF%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"萊客堡早午餐","emoji":"🍳","type":"早餐","note":"後門早午餐。","hours":["公休","07:00-14:30","07:00-14:30","07:00-14:30","07:00-14:30","07:00-14:30","07:00-14:30"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E8%90%8A%E5%AE%A2%E5%A0%A1%E6%97%A9%E5%8D%88%E9%A4%90%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E8%90%8A%E5%AE%A2%E5%A0%A1%E6%97%A9%E5%8D%88%E9%A4%90%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"白胡子平價牛排","emoji":"🥩","type":"其他","note":"後門平價牛排。","hours":["11:00-14:00,16:00-20:40","11:00-14:00,16:00-20:40","11:00-14:00,16:00-20:40","11:00-14:00,16:00-20:40","11:00-14:00,16:00-20:40","11:00-20:40","11:00-20:40"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E7%99%BD%E8%83%A1%E5%AD%90%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E7%99%BD%E8%83%A1%E5%AD%90%E5%B9%B3%E5%83%B9%E7%89%9B%E6%8E%92%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"馬爾波咖啡","emoji":"🍝","type":"其他","note":"後門義大利麵、燉飯、披薩。","hours":["11:00-21:00","11:00-21:00","11:00-21:00","11:00-21:00","11:00-21:00","11:00-21:00","11:00-21:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E9%A6%AC%E7%88%BE%E6%B3%A2%E5%92%96%E5%95%A1%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E9%A6%AC%E7%88%BE%E6%B3%A2%E5%92%96%E5%95%A1%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"Daddy's","emoji":"🍔","type":"其他","note":"後門漢堡，百元起，加 60 元升級 A 套餐。","hours":["11:30-14:00,17:00-20:30","11:30-14:00,17:00-20:30","11:30-14:00,17:00-20:30","11:30-14:00,17:00-20:30","11:30-14:00,17:00-20:30","11:30-14:00,17:00-20:30","11:30-14:00,17:00-20:30"],"gmap":"https://www.google.com/maps/search/?api=1&query=Daddy%27s%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=Daddy%27s%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"Backdoor Café 胡思胡作","emoji":"☕","type":"其他","note":"後門咖啡、手作麵包與甜點。","hours":["12:00-21:00","12:00-21:00","12:00-21:00","12:00-21:00","12:00-18:00","12:00-18:00","12:00-18:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=Backdoor%20Caf%C3%A9%20%E8%83%A1%E6%80%9D%E8%83%A1%E4%BD%9C%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=Backdoor%20Caf%C3%A9%20%E8%83%A1%E6%80%9D%E8%83%A1%E4%BD%9C%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"No.17 White House","emoji":"🍝","type":"其他","note":"後門義大利麵、燉飯，賣完為止。","hours":["11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","11:30-14:00,17:00-19:30","公休","公休"],"gmap":"https://www.google.com/maps/search/?api=1&query=No.17%20White%20House%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=No.17%20White%20House%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0},
+{"name":"九品","emoji":"🍽️","type":"其他","note":"後門中台式小吃。","hours":["11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00","11:30-14:00,17:00-20:00"],"gmap":"https://www.google.com/maps/search/?api=1&query=%E4%B9%9D%E5%93%81%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","amap":"https://maps.apple.com/?q=%E4%B9%9D%E5%93%81%20%E4%B8%AD%E5%A3%A2%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8","tel":"","order":"","menu":[],"min":0,"max":0}
+];
+// DATA_END
+
+// ===== 營業時間 =====
+const DAYS = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"];
+const MEAL_T = {早餐: 480, 午餐: 720, 晚餐: 1080};          // 手動選時段時，以 08:00／12:00／18:00 判斷是否營業
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const ranges = str => (str || "").split(",").map(x => x.trim()).filter(x => x.includes(":")).map(x => {
+  const [a, b] = x.split("-"), st = toMin(a); let e = toMin(b);
+  if (e <= st) e += 1440;                                   // 跨午夜，例如 22:00-03:00
+  return [st, e];
+});
+const dayIdx = () => (new Date().getDay() + 6) % 7;         // 週一=0 … 週日=6
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+function isOpen(sp, min) {
+  const d = dayIdx();
+  return ranges(sp.hours[d]).some(([a, b]) => min >= a && min < b) ||
+         ranges(sp.hours[(d + 6) % 7]).some(([a, b]) => b > 1440 && min + 1440 < b);   // 昨天營業到今天凌晨
+}
+const refMin = () => manual ? MEAL_T[meal] : nowMin();
+const fmtHours = h => { const r = (h || "").split(",").map(x => x.trim()).filter(x => x.includes(":")); return r.length ? r.join("、").replace(/-/g, "–") : (h === "公休" ? "公休" : "未標示"); };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+let recents = spots.slice(0, 3);
+const $ = s => document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms));
+const spin = $("#spin"), ball = $("#ball"), zoom = $(".wrap"), overlay = $("#overlay"), card = $("#card"), go = $("#go");
+
+// ===== 導覽列、午晚餐切換 =====
+$("#burger").onclick = () => $("#menu").classList.toggle("open");
+const mealNow = () => {            // 依裝置時間判斷：10:30 前早餐、15:30 前午餐、之後晚餐
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  return m < 630 ? "早餐" : m < 930 ? "午餐" : "晚餐";
+};
+let meal = mealNow(), manual = false;
+function showMeal() {
+  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.textContent === meal));
+  $("#sub").textContent = `現在是${meal}時間，讓我們幫你決定吃什麼`;
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { meal = b.textContent; manual = true; showMeal(); });
+const pad = n => String(n).padStart(2, "0");
+function tick() {                  // 顯示目前時間，每分鐘（對齊整分）更新一次，並自動更新時段
+  const d = new Date();
+  $("#clock").textContent = `🕒 現在 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (!manual) meal = mealNow();
+  showMeal();
+  setTimeout(tick, 60000 - d.getSeconds() * 1000 - d.getMilliseconds());
+}
+tick();
+
+// ===== 最近抽到 =====
+// ===== 導航與預先點餐（選擇用哪個程式）=====
+const qry = sp => encodeURIComponent(sp.name + " 中壢 中央大學");
+const navItems = sp => [
+  {label: "🗺️ 用 Google 地圖開啟", href: sp.gmap || "https://www.google.com/maps/search/?api=1&query=" + qry(sp)},
+  {label: "🍎 用 Apple 地圖開啟", href: sp.amap || "https://maps.apple.com/?q=" + qry(sp)}
+];
+const orderItems = sp => [
+  sp.order && {label: "🛒 線上點餐", href: sp.order},
+  sp.tel && {label: "📞 打電話 " + sp.tel, href: "tel:" + sp.tel.replace(/[^\d+]/g, ""), tel: true}
+].filter(Boolean);
+function openSheet(title, items) {
+  $("#shTitle").textContent = title;
+  const box = $("#shBtns"); box.textContent = "";
+  items.forEach(i => {
+    const a = document.createElement("a");
+    a.className = "sb"; a.textContent = i.label; a.href = i.href;
+    if (!i.tel) { a.target = "_blank"; a.rel = "noopener"; }
+    box.appendChild(a);
+  });
+  $("#sheetBg").classList.add("show");
+}
+const closeSheet = () => $("#sheetBg").classList.remove("show");
+$("#shCancel").onclick = closeSheet;
+$("#sheetBg").onclick = e => { if (e.target.id === "sheetBg") closeSheet(); };
+$("#shBtns").onclick = e => { if (e.target.closest("a")) setTimeout(closeSheet, 150); };
+
+function fillCard(sp) {
+  const d = dayIdx(), open = isOpen(sp, nowMin());
+  $("#cEm").textContent = sp.emoji; $("#cName").textContent = sp.name; $("#cType").textContent = sp.type;
+  $("#cPrice").hidden = !sp.max; $("#cPrice").textContent = `$${sp.min} – $${sp.max}`;
+  const o = $("#cOpen"); o.textContent = open ? "營業中" : "目前休息"; o.className = "tag " + (open ? "ok" : "off");
+  $("#cNote").hidden = !sp.note; $("#cNote").textContent = sp.note;
+  $("#cToday").textContent = "🕒 今日 " + fmtHours(sp.hours[d]);
+  const sig = sp.menu.filter(m => m[2]), top = sig.length ? sig : sp.menu.slice(0, 3);
+  $("#cChips").innerHTML = top.map(m => `<span class="chip">${esc(m[0])} <b>$${m[1]}</b></span>`).join("");
+  $("#cMenuBox").hidden = !sp.menu.length;
+  $("#cMenu").innerHTML = sp.menu.map(m => `<li><span>${esc(m[0])}<small>${esc(m[3])}</small></span><b>$${m[1]}</b></li>`).join("");
+  $("#cWeek").innerHTML = sp.hours.map((h, i) => `<li class="${i === d ? "now" : ""}"><span>${DAYS[i]}</span><b>${fmtHours(h)}</b></li>`).join("");
+  $("#cNav").onclick = () => openSheet("選擇導航程式", navItems(sp));
+  const items = orderItems(sp), od = $("#cOrder");          // 兩種都有 → 讓使用者選；只有一種 → 直接開啟；都沒有 → 隱藏
+  od.hidden = !items.length;
+  od.onclick = e => { if (items.length === 2) { e.preventDefault(); openSheet("預先點餐", items); } };
+  if (items.length === 1) {
+    od.href = items[0].href;
+    if (items[0].tel) od.removeAttribute("target"); else { od.target = "_blank"; od.rel = "noopener"; }
+  } else od.href = "#";
+  card.scrollTop = 0;
+}
+
+// ===== 最近抽到 =====
+function renderRecent() {
+  $("#recent").innerHTML = recents.map((sp, i) => `<div class="r"><div class="ph">${sp.emoji}</div>
+    <div class="in"><b>${esc(sp.name)}</b><br><small>${sp.max ? `$${sp.min} – $${sp.max}` : esc(sp.type)}</small>
+    <button class="lk" data-n="${i}">📍 導航</button></div></div>`).join("");
+}
+$("#recent").onclick = e => { const b = e.target.closest("[data-n]"); if (b) openSheet("選擇導航程式", navItems(recents[+b.dataset.n])); };
+renderRecent();
+
+// ===== 木製底座、支架、接球盤（用 3D 方塊組成）=====
+const wd = (t1, t2, f1, f2, s1, s2) => {      // 木紋：橫向細條紋，上面最亮、側面最暗
+  const g = (a, b) => `repeating-linear-gradient(0deg,${a} 0 9px,${b} 9px 11px)`;
+  return {t: g(t1, t2), f: g(f1, f2), s: g(s1, s2)};
+};
+const LIGHT = wd("#efd6a6", "#e5c890", "#d5ad72", "#c9a064", "#bd9358", "#b08850");
+const DARK  = wd("#d9b97f", "#cfae72", "#b48a52", "#a87f48", "#9c7440", "#906a38");
+const TRAYF = wd("#a97c44", "#9d713b", "#a97c44", "#9d713b", "#a97c44", "#9d713b");
+function box(cx, cy, cz, W, H, D, c) {        // 以 (cx,cy,cz) 為中心的長方體（少畫看不到的底面）
+  const F = (w, h, bg, tf) => `<div class="fc" style="left:${-w / 2}px;top:${-h / 2}px;width:${w}px;height:${h}px;background:${bg};transform:translate3d(${cx}px,${cy}px,${cz}px) ${tf}"></div>`;
+  return F(W, H, c.f, `translateZ(${D / 2}px)`) + F(W, H, c.f, `rotateY(180deg) translateZ(${D / 2}px)`) +
+         F(D, H, c.s, `rotateY(90deg) translateZ(${W / 2}px)`) + F(D, H, c.s, `rotateY(-90deg) translateZ(${W / 2}px)`) +
+         F(W, D, c.t, `rotateX(90deg) translateZ(${H / 2}px)`);
+}
+let parts = "";
+parts += box(0, 191, 20, 236, 14, 236, DARK);          // 下層底板
+parts += box(0, 178, 20, 214, 12, 214, LIGHT);         // 上層底板（頂面 y=172）
+parts += box(-89, 160, 0, 36, 24, 150, DARK);          // 支架腳座
+const plate = st => `<div class="fc" style="${st}"></div>`;   // 支架：梯形主板 + 側面斜板 + 頂面，看得出厚度
+parts += plate(`left:-65px;top:-101px;width:130px;height:202px;clip-path:polygon(32% 0,68% 0,100% 100%,0 100%);background:repeating-linear-gradient(90deg,#e6c78f 0 9px,#d9b87c 9px 11px);transform:translate3d(-78px,71px,0) rotateY(90deg)`);
+parts += plate(`left:-11px;top:-103px;width:22px;height:206px;background:${DARK.s.replace("0deg", "90deg")};transform:translate3d(-89px,71px,44.2px) rotateX(11.65deg)`);
+parts += plate(`left:-11px;top:-23.4px;width:22px;height:46.8px;background:${LIGHT.t};transform:translate3d(-89px,-30px,0) rotateX(90deg)`);
+// 金色橢圓接球盤（參考圖）：盤底 + 6 圈往外擴的環，疊成斜斜的盤緣
+const TZ = 78, FY = 171, RIM = 155, BR = 15, A_IN = 88, B_IN = 38;   // 盤心 z、盤底高度、盤緣高度、球半徑、盤內橢圓半軸
+const ell = (a, b, y, st) => `<div class="fc" style="left:${-a}px;top:${-b}px;width:${2 * a}px;height:${2 * b}px;border-radius:50%;transform:translate3d(0,${y}px,${TZ}px) rotateX(90deg);${st}"></div>`;
+parts += ell(92, 42, FY, "background:radial-gradient(ellipse at 50% 40%,#edc968,#c9962b 70%,#a8741a)");
+for (let i = 0; i < 6; i++)
+  parts += ell(92 + i * 0.8, 42 + i * 0.8, FY - 0.5 - i * 3.2, `border:3px solid hsl(42,72%,${36 + i * 6}%)`);
+$("#tilt").insertAdjacentHTML("afterbegin", parts);
+
+// ===== 建立滾筒的 8 片木板（第 0 片有洞）=====
+const faces = [];
+for (let k = 0; k < 8; k++) {
+  const f = document.createElement("div");
+  f.className = "f";
+  f.style.transform = `rotateX(${k * 45}deg) translateZ(111px)`;
+  if (k === 0) f.innerHTML = '<i class="hole"></i>';
+  spin.appendChild(f); faces.push(f);
+}
+let ang = 20;                      // 洞的方向：0=朝向觀眾、90=朝上、270=正下方
+function draw() {
+  spin.style.transform = `rotateX(${ang}deg)`;
+  faces.forEach((f, k) => {        // 依每片木板當下角度計算明暗
+    const a = (k * 45 + ang) * Math.PI / 180 - 0.7;
+    f.style.filter = `brightness(${0.5 + 0.55 * Math.max(0, Math.cos(a))})`;
+  });
+}
+draw();
+const holeDown = () => Math.sin(ang * Math.PI / 180) <= -0.26;   // 洞在水平線以下（約 15° 以上）
+function spinBy(ms, deg) {         // 緩動旋轉（用來把洞轉正）
+  return new Promise(res => {
+    const a0 = ang, t0 = performance.now();
+    (function f(t) {
+      const p = Math.min(1, (t - t0) / ms);
+      ang = a0 + deg * (1 - Math.pow(1 - p, 3)); draw();
+      p < 1 ? requestAnimationFrame(f) : res();
+    })(t0);
+  });
+}
+
+// ===== 手機等比縮放 =====
+let fs = 1;
+function fit() {
+  fs = Math.min(1, ($("#fitWrap").parentElement.clientWidth - 8) / 360);
+  $("#fit").style.transform = `scale(${fs})`;
+  $("#fitWrap").style.height = 400 * fs + "px";
+}
+fit(); addEventListener("resize", fit);
+
+// ===== 觸控：按住把手轉動滾筒 =====
+const HINT = "👆 按住把手轉動滾筒，放開後洞口會自動擺向你，球就會掉出來";
+$("#hint").textContent = HINT;
+const AY = 50 * Math.PI / 180, TX = 8 * Math.PI / 180;   // 滾筒在畫面上的傾斜角（要和 CSS 一致）
+function toPhi(sx, sy) {           // 螢幕座標 → 滾筒旋轉角（反推 3D 傾斜）
+  const z = -sx / Math.sin(AY);
+  const y = (sy - z * Math.cos(AY) * Math.sin(TX)) / Math.cos(TX);
+  return Math.atan2(z, y);
+}
+const getPool = () => {            // 只抽「現在（或所選時段）營業中」且符合預算、類型的店
+  const bud = +$("#budget").value, ty = $("#type").value, t = refMin();
+  return spots.filter(sp => isOpen(sp, t) && (ty === "全部" || sp.type === ty) && sp.min <= bud);
+};
+let travel = 0, busy = false, drag = false, prev = 0, cx = 0, cy = 0, v = 0, lastT = 0, raf = 0;
+
+// 手機：按住把手時，阻止頁面跟著上下捲動
+spin.addEventListener("touchstart", e => { if (e.target.classList.contains("hd")) e.preventDefault(); }, {passive: false});
+document.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, {passive: false});
+spin.addEventListener("pointerdown", e => {
+  if (!e.target.classList.contains("hd") || busy) return;
+  if (!getPool().length) { $("#msg").textContent = "目前沒有符合條件、且營業中的餐廳，請放寬預算或類型"; return; }
+  $("#msg").textContent = "";
+  cancelAnimationFrame(raf); e.preventDefault();
+  const r = $("#axis").getBoundingClientRect();
+  cx = r.left + r.width / 2; cy = r.top + r.height / 2;      // 轉軸在螢幕上的位置
+  prev = toPhi(e.clientX - cx, e.clientY - cy);
+  drag = true; v = 0; lastT = e.timeStamp; travel = 0;
+  document.querySelector(".grip").classList.remove("pulse");
+  $("#hint").textContent = "轉動中…放開後洞口會自動擺到面向你的位置";
+});
+addEventListener("pointermove", e => {
+  if (!drag) return;
+  const p = toPhi(e.clientX - cx, e.clientY - cy);
+  let d = p - prev;
+  if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
+  prev = p;
+  const deg = d * 180 / Math.PI, dt = e.timeStamp - lastT;
+  ang += deg; travel += Math.abs(deg); lastT = e.timeStamp; draw();
+  if (dt > 0) v = 0.7 * v + 0.3 * deg / dt;                  // 記錄轉速，放開後靠慣性繼續轉
+});
+function release(e) {
+  if (!drag) return;
+  drag = false;
+  if (travel < 40) { $("#hint").textContent = HINT; document.querySelector(".grip").classList.add("pulse"); return; }   // 只是輕點，不算
+  if (e.timeStamp - lastT > 80) v = 0;                       // 停住再放開 = 沒有慣性
+  swing();
+}
+addEventListener("pointerup", release); addEventListener("pointercancel", release);
+
+// 洞口最終一定停在「第三象限 225°」（面向使用者的左下方），對應滾筒角度 315°
+const TARGET = 315;
+function swing() {                 // 阻尼單擺：帶著慣性來回擺盪，最後穩穩停在 225°
+  const tt = TARGET * Math.PI / 180, K = 55, C = 6;
+  let th = ang * Math.PI / 180, w = Math.max(-14, Math.min(14, v * 1000 * Math.PI / 180)), last = performance.now();
+  (function f(t) {
+    let dt = Math.min(0.04, (t - last) / 1000); last = t;
+    while (dt > 0) { const h = Math.min(dt, 0.008); w += (-K * Math.sin(th - tt) - C * w) * h; th += w * h; dt -= h; }
+    ang = th * 180 / Math.PI; draw();
+    const d = Math.atan2(Math.sin(th - tt), Math.cos(th - tt));
+    if (Math.abs(d) < 0.05 && Math.abs(w) < 0.6) {
+      ang = TARGET + 360 * Math.round((ang - TARGET) / 360); draw(); settle();
+    } else raf = requestAnimationFrame(f);
+  })(last);
+}
+async function settle() { busy = true; await dropBall(); }
+
+// 3D 球：重力 + 盤底彈跳 + 橢圓盤緣反彈 + 盤內滾動減速（座標用滾筒的 3D 座標，y 向下、z 朝向使用者）
+function throwBall(x, y, z, vx, vy, vz) {
+  const G = 3400, AE = A_IN - BR, BE = B_IN - BR, FLOOR = FY - BR, shadow = $("#bshadow");
+  return new Promise(res => {
+    let last = performance.now(), t0 = last;
+    (function f(t) {
+      const dt = Math.min(0.03, (t - last) / 1000); last = t;
+      vy += G * dt; x += vx * dt; y += vy * dt; z += vz * dt;
+
+      if (y + BR > RIM) {                                        // 球的下緣低於盤緣：會碰到盤緣
+        const u = x / AE, w = (z - TZ) / BE, q = u * u + w * w;
+        if (q > 1) {
+          const k = 1 / Math.sqrt(q);
+          x *= k; z = TZ + (z - TZ) * k;                         // 拉回邊界上，不會超出盤子
+          let nx = x / (AE * AE), nz = (z - TZ) / (BE * BE);     // 盤緣的外向法線
+          const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;
+          const vn = vx * nx + vz * nz;
+          if (vn > 0) { vx -= 1.6 * vn * nx; vz -= 1.6 * vn * nz; }   // 反彈（恢復係數 0.6）
+        }
+      }
+      if (y > FLOOR) {                                           // 盤底
+        y = FLOOR;
+        if (vy > 150) { vy = -vy * 0.45; vx *= 0.85; vz *= 0.85; } else vy = 0;
+      }
+      if (y >= FLOOR && vy === 0) { const d = Math.exp(-2.2 * dt); vx *= d; vz *= d; }   // 在盤內滾動減速
+
+      const h = Math.max(0, FLOOR - y);                          // 離盤底的高度：越高，影子越小越淡
+      ball.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(50deg) rotateX(8deg) scale(${Math.min(1, 0.6 + (t - t0) / 150 * 0.4)})`;   // 轉回正對畫面
+      shadow.style.opacity = Math.max(0, 0.7 - h / 120);
+      shadow.style.transform = `translate3d(${x}px,${FY - 0.6}px,${z}px) rotateX(90deg) scale(${Math.max(0.5, 1 - h / 160)})`;
+      (y >= FLOOR && vy === 0 && Math.hypot(vx, vz) < 5) ? res() : requestAnimationFrame(f);
+    })(last);
+  });
+}
+
+// ===== 球掉出來 → 鏡頭移到球 → 餐廳資訊 =====
+async function dropBall() {
+  document.body.classList.add("busy");
+  const pool = getPool(), pick = pool[Math.floor(Math.random() * pool.length)];   // 之後由後端回傳
+  $("#hint").textContent = "";
+
+  // 1. 依洞口當下的位置與朝向，把球平拋出去
+  const a = ang * Math.PI / 180, ny = -Math.sin(a), nz = Math.cos(a);   // 洞口朝向
+  ball.textContent = pick.emoji; ball.style.opacity = 1;
+  await throwBall(0, ny * 123, nz * 123, 0, ny * 200, nz * 200);       // 從洞口外側沿洞口朝向射出
+  await sleep(150);
+
+  // 2. 以球為中心放大整個畫面：球移到中央，其他東西被推出畫面邊界
+  const b = ball.getBoundingClientRect(), z = zoom.getBoundingClientRect();
+  const bx = b.left + b.width / 2, by = b.top + b.height / 2;
+  const sc = Math.hypot(innerWidth, innerHeight) / b.width * 0.7;
+  zoom.style.transformOrigin = `${bx - z.left}px ${by - z.top}px`;
+  zoom.style.transition = "transform 1s cubic-bezier(.6,0,.9,.4)";
+  zoom.style.transform = `translate(${innerWidth / 2 - bx}px,${innerHeight / 2 - by}px) scale(${sc})`;
+  await sleep(650);
+
+  // 3. 紅色從畫面中央（球的位置）擴散開，轉場到餐廳資訊
+  overlay.classList.add("show");
+  await sleep(550);
+  fillCard(pick);
+  recents = [pick, ...recents.filter(s => s !== pick)].slice(0, 3); renderRecent();
+  overlay.classList.add("light"); await sleep(150); card.classList.add("show");
+}
+
+// 按鈕：提示使用者去轉把手
+function nudge() {
+  scrollTo({top: 0, behavior: "smooth"});
+  $("#hint").textContent = HINT;
+  document.querySelector(".grip").classList.add("pulse");
+}
+go.onclick = nudge; $("#f1").onclick = nudge;
+
+// ===== 再抽一次：先在遮罩底下把場景還原，再整片淡出 =====
+$("#again").onclick = async () => {
+  card.classList.remove("show");
+  await sleep(300);
+  zoom.style.transition = "none"; zoom.style.transform = "none";
+  ball.style.opacity = 0; ball.style.transform = "none"; $("#bshadow").style.opacity = 0;
+  zoom.offsetHeight;
+  overlay.classList.add("fade");
+  await sleep(450);
+  overlay.classList.remove("show", "light", "fade");
+  document.body.classList.remove("busy"); busy = false;
+  $("#hint").textContent = HINT; document.querySelector(".grip").classList.add("pulse");
+};
+</script>
+</body>
+</html>
