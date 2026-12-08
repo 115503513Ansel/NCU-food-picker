@@ -1,7 +1,294 @@
-<Solution>
-  <Configurations>
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
-  <Project Path="抽籤/抽籤.vcxproj" Id="9c60f280-f5e3-4e87-8316-e2cc436be801" />
-</Solution>
+#define _CRT_SECURE_NO_WARNINGS
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+#define MAX_STORES 1000
+#define TYPE_COUNT 5
+
+#define CHINESE  1
+#define JAPANESE 2
+#define KOREAN   4
+#define AMERICAN 8
+#define ITALIAN  16
+
+typedef struct {
+    int id;
+    char name[100];
+    int price;
+    int tags;
+    int primaryType;
+    char map[300];
+} Store;
+
+
+
+Store stores[] = {
+    {1, "拉麵店A", 200, JAPANESE, 2, "map麵A"},
+    {2, "蓋飯店", 200, JAPANESE, 2, "map蓋飯"},
+    {3, "石鍋拌飯", 160, KOREAN, 3, "map拌飯"},
+    {4, "義大利麵", 130, ITALIAN, 5, "map義"},
+    {5, "牛排館A", 180, AMERICAN, 4, "map牛排a"},
+     {6, "拉麵店B", 100, JAPANESE, 2, "map麵B"},
+     {7, "牛排館B", 200, AMERICAN, 4, "map牛排B"},
+};
+
+
+// 條件篩選
+int checkStore(Store s, int minPrice,
+    int maxPrice, int selectedTags) {
+
+    if (s.price < minPrice || s.price > maxPrice)
+        return 0;
+
+    if (selectedTags != 0 &&
+        (s.tags & selectedTags) == 0)
+        return 0;
+
+    return 1;
+}
+
+
+// 一般抽籤
+int drawNormal(int candidates[], int count) {
+
+    if (count <= 0)
+        return -1;
+
+    return candidates[rand() % count];
+}
+
+
+
+int drawAntiRepeat(
+    Store stores[],
+    int candidates[],
+    int count,
+    int history[]
+) {
+    if (count <= 0)
+        return -1;
+
+    double weights[TYPE_COUNT] = { 0 };
+    int available[TYPE_COUNT];
+    int typeCount = 0;
+
+
+    for (int i = 0; i < count; i++) {
+
+        int type = stores[candidates[i]].primaryType;
+
+        if (type < 1 || type > TYPE_COUNT)
+            continue;
+
+        int index = type - 1;
+
+        if (weights[index] == 0) {
+
+            weights[index] =
+                1.0 / (1.0 + history[index]);
+
+            available[typeCount++] = type;
+        }
+    }
+
+    if (typeCount == 0)
+        return -1;
+
+    // 計算總權重
+    double totalWeight = 0;
+
+    for (int i = 0; i < typeCount; i++) {
+        totalWeight += weights[available[i] - 1];
+    }
+
+    // 隨機選擇類型
+    double r = ((double)rand() /
+        ((double)RAND_MAX + 1.0))
+        * totalWeight;
+
+    int selectedType = available[typeCount - 1];
+
+    for (int i = 0; i < typeCount; i++) {
+
+        int type = available[i];
+
+        r -= weights[type - 1];
+
+        if (r < 0) {
+            selectedType = type;
+            break;
+        }
+    }
+
+    // 從選中的類型中抽一家店
+    int sameType[MAX_STORES];
+    int sameCount = 0;
+
+    for (int i = 0; i < count; i++) {
+
+        int index = candidates[i];
+
+        if (stores[index].primaryType == selectedType) {
+            sameType[sameCount++] = index;
+        }
+    }
+
+    if (sameCount == 0)
+        return -1;
+
+    return sameType[rand() % sameCount];
+}
+
+
+int main() {
+
+    srand((unsigned int)time(NULL));
+
+    // 自動計算店家數量
+    int total = sizeof(stores) / sizeof(stores[0]);
+
+    // 模擬歷史紀錄
+    // 順序：中式、日式、韓式、美式、義式
+    int history[TYPE_COUNT] = { 10, 5, 2, 1, 0 };
+
+    int minPrice, maxPrice;
+    int selectedTags = 0;
+    int choice;
+
+    
+    printf("請輸入最低價位：");
+    scanf("%d", &minPrice);
+
+    printf("請輸入最高價位：");
+    scanf("%d", &maxPrice);
+
+    if (minPrice < 0 || maxPrice < minPrice) {
+        printf("價格範圍錯誤！\n");
+        return 0;
+    }
+
+   
+    printf("\n請選擇店家類型：\n");
+    printf("1. 中式\n");
+    printf("2. 日式\n");
+    printf("3. 韓式\n");
+    printf("4. 美式\n");
+    printf("5. 義式\n");
+    printf("0. 不限類型\n");
+    printf("可複選，例如輸入 23 代表日式和韓式：");
+
+    scanf("%d", &choice);
+
+    if (choice == 0) {
+        selectedTags = 0;
+    }
+    else {
+        while (choice > 0) {
+
+            int digit = choice % 10;
+
+            switch (digit) {
+            case 1:
+                selectedTags |= CHINESE;
+                break;
+            case 2:
+                selectedTags |= JAPANESE;
+                break;
+            case 3:
+                selectedTags |= KOREAN;
+                break;
+            case 4:
+                selectedTags |= AMERICAN;
+                break;
+            case 5:
+                selectedTags |= ITALIAN;
+                break;
+            default:
+                printf("輸入錯誤！\n");
+                return 0;
+            }
+
+            choice /= 10;
+        }
+    }
+
+    int candidates[MAX_STORES];
+    int count = 0;
+
+    // 篩選店家
+    for (int i = 0; i < total; i++) {
+
+        if (checkStore(stores[i],
+            minPrice,
+            maxPrice,
+            selectedTags)) {
+
+            candidates[count++] = i;
+        }
+    }
+
+    
+    printf("符合條件的店家：\n");
+
+    for (int i = 0; i < count; i++) {
+
+        int index = candidates[i];
+
+        printf("%s，%d元，地圖:%s\n",
+            stores[index].name,
+            stores[index].price,
+            stores[index].map);
+    }
+
+    if (count == 0) {
+        printf("沒有符合條件的店家！\n");
+        return 0;
+    }
+
+    // 選擇抽籤模式
+    int mode;
+
+    printf("\n1. 一般抽籤\n");
+    printf("2. 防重複抽籤\n");
+    printf("請選擇模式：");
+
+    if (scanf("%d", &mode) != 1) {
+        printf("輸入錯誤！\n");
+        return 0;
+    }
+
+    int winner;
+
+    if (mode == 1) {
+
+        winner = drawNormal(candidates, count);
+
+    }
+    else if (mode == 2) {
+
+        winner = drawAntiRepeat(
+            stores, candidates, count, history
+        );
+
+    }
+    else {
+
+        printf("模式錯誤！\n");
+        return 0;
+    }
+
+    if (winner == -1) {
+        printf("抽籤失敗！\n");
+        return 0;
+    }
+
+    // 抽籤結果
+    printf("\n========== 抽籤結果 ==========\n");
+    printf("抽中：%s\n", stores[winner].name);
+    printf("價位：%d元\n", stores[winner].price);
+    printf("地圖：%s\n", stores[winner].map);
+
+    return 0;
+}
