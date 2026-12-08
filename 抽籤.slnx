@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="抽籤/抽籤.vcxproj" Id="9c60f280-f5e3-4e87-8316-e2cc436be801" />
+</Solution>
