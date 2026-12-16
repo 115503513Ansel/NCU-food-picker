@@ -1,0 +1,6 @@
+.packages/
+.picker.sqlite3*
+__pycache__/
+auth-aligned.exe
+auth.exe
+/auth
